@@ -8,7 +8,8 @@ import {
   onSnapshot,
   orderBy,
   query,
-  updateDoc
+  updateDoc,
+  writeBatch
 } from 'firebase/firestore';
 
 import { Transaction } from '../models/transaction';
@@ -116,6 +117,23 @@ export class TransactionService {
     if (!uid) return Promise.resolve();
 
     return deleteDoc(doc(db, 'users', uid, 'transactions', id));
+  }
+
+  async deleteAllTransactions() {
+    const uid = this.authService.currentUid;
+    if (!uid) return;
+
+    const ids = this.transactionsSignal().map(t => t.id);
+
+    // Firestore batches cap at 500 writes, so chunk in case someone has
+    // accumulated more expenses than that.
+    for (let i = 0; i < ids.length; i += 500) {
+      const batch = writeBatch(db);
+      for (const id of ids.slice(i, i + 500)) {
+        batch.delete(doc(db, 'users', uid, 'transactions', id));
+      }
+      await batch.commit();
+    }
   }
 
 }

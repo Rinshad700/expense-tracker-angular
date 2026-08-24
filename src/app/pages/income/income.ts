@@ -110,6 +110,22 @@ export class IncomeComponent {
 
   }
 
+  deleteAll(): void {
+
+    const count = this.income().length;
+
+    if (count === 0) {
+      return;
+    }
+
+    if (confirm(`Permanently delete all ${count} income entr${count === 1 ? 'y' : 'ies'}? This cannot be undone.`)) {
+
+      this.service.deleteAllIncome();
+
+    }
+
+  }
+
   goBack(): void {
     this.router.navigate(['/']);
   }

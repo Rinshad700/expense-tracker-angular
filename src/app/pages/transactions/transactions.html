@@ -2,10 +2,13 @@
 
     <!-- Top App Bar -->
     <div class="app-topbar">
-        <div>
+        <div class="flex-grow-1">
             <h1>Expenses</h1>
             <p class="app-topbar-sub">Manage and track all your expenses.</p>
         </div>
+        <button class="icon-btn" *ngIf="transactions().length > 0" (click)="deleteAll()" title="Delete All">
+            <i class="bi bi-trash"></i>
+        </button>
     </div>
 
     <!-- Expense History -->

@@ -128,4 +128,20 @@ export class TransactionsComponent {
 
   }
 
+  deleteAll(): void {
+
+    const count = this.transactions().length;
+
+    if (count === 0) {
+      return;
+    }
+
+    if (confirm(`Permanently delete all ${count} expense${count === 1 ? '' : 's'}? This cannot be undone.`)) {
+
+      this.service.deleteAllTransactions();
+
+    }
+
+  }
+
 }

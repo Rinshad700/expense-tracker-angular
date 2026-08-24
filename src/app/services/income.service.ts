@@ -8,7 +8,8 @@ import {
   onSnapshot,
   orderBy,
   query,
-  updateDoc
+  updateDoc,
+  writeBatch
 } from 'firebase/firestore';
 
 import { Income } from '../models/income';
@@ -109,6 +110,23 @@ export class IncomeService {
     if (!uid) return Promise.resolve();
 
     return deleteDoc(doc(db, 'users', uid, 'income', id));
+  }
+
+  async deleteAllIncome() {
+    const uid = this.authService.currentUid;
+    if (!uid) return;
+
+    const ids = this.incomeSignal().map(i => i.id);
+
+    // Firestore batches cap at 500 writes, so chunk in case someone has
+    // accumulated more income entries than that.
+    for (let i = 0; i < ids.length; i += 500) {
+      const batch = writeBatch(db);
+      for (const id of ids.slice(i, i + 500)) {
+        batch.delete(doc(db, 'users', uid, 'income', id));
+      }
+      await batch.commit();
+    }
   }
 
 }

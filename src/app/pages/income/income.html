@@ -5,10 +5,13 @@
         <button class="back-btn" (click)="goBack()">
             <i class="bi bi-arrow-left"></i>
         </button>
-        <div>
+        <div class="flex-grow-1">
             <h1>Salary / Income</h1>
             <p class="app-topbar-sub">Add or update your monthly income.</p>
         </div>
+        <button class="icon-btn" *ngIf="income().length > 0" (click)="deleteAll()" title="Delete All">
+            <i class="bi bi-trash"></i>
+        </button>
     </div>
 
     <!-- Income History -->
