@@ -19,6 +19,10 @@ export class SettingsComponent {
     private router: Router
   ) {}
 
+  goToEmailImport() {
+    this.router.navigate(['/settings/email-import']);
+  }
+
   async logOut() {
     await this.authService.logOut();
 

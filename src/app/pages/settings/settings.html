@@ -19,6 +19,19 @@
         </div>
     </div>
 
+    <div class="app-row mb-4" (click)="goToEmailImport()">
+        <div class="app-row-left">
+            <div class="app-row-icon" style="background:var(--primary-soft);color:var(--primary);">
+                <i class="bi bi-envelope-check"></i>
+            </div>
+            <div>
+                <div class="app-row-title">Auto-Import from Email</div>
+                <div class="app-row-sub">Add expenses &amp; income from bank alert emails</div>
+            </div>
+        </div>
+        <i class="bi bi-chevron-right text-muted"></i>
+    </div>
+
     <button class="btn btn-outline-danger w-100" (click)="logOut()">
         <i class="bi bi-box-arrow-right me-2"></i>
         Log Out

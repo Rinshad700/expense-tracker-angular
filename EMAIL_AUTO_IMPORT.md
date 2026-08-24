@@ -114,41 +114,58 @@ function guessCategory(merchantText) {
 }
 
 function processTransactionEmails() {
-  const label = GmailApp.getUserLabelByName(LABEL_NAME) || GmailApp.createLabel(LABEL_NAME);
-  const idToken = getFirebaseIdToken();
+  // The lock stops two overlapping runs from processing the same unlabeled
+  // thread at once — but it's not what actually prevents duplicates. The
+  // real guard is that createFirestoreDoc() below uses each Gmail message's
+  // own id as the Firestore document id, and creates rather than overwrites.
+  // That makes reprocessing a message a no-op (Firestore just rejects the
+  // second create) no matter *why* it got reprocessed — overlapping runs,
+  // a thread that failed to get labeled after a partial error, or you
+  // re-running this function by hand. The lock just avoids wasted API calls.
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return;
 
-  const debitThreads = GmailApp.search(DEBIT_SEARCH + ' -label:' + LABEL_NAME);
-  debitThreads.forEach(thread => {
-    thread.getMessages().forEach(message => {
-      const parsed = parseDebit(message.getPlainBody());
-      if (parsed) {
-        createFirestoreDoc(idToken, 'transactions', {
-          title: parsed.title,
-          category: parsed.category,
-          amount: parsed.amount,
-          date: parsed.date,
-          notes: 'Auto-imported from email',
-          source: 'email-auto'
-        });
-      }
-    });
-    thread.addLabel(label);
-  });
+  try {
 
-  const creditThreads = GmailApp.search(CREDIT_SEARCH + ' -label:' + LABEL_NAME);
-  creditThreads.forEach(thread => {
-    thread.getMessages().forEach(message => {
-      const parsed = parseCredit(message.getPlainBody());
-      if (parsed) {
-        createFirestoreDoc(idToken, 'income', {
-          amount: parsed.amount,
-          month: parsed.month,
-          note: parsed.note
-        });
-      }
+    const label = GmailApp.getUserLabelByName(LABEL_NAME) || GmailApp.createLabel(LABEL_NAME);
+    const idToken = getFirebaseIdToken();
+
+    const debitThreads = GmailApp.search(DEBIT_SEARCH + ' -label:' + LABEL_NAME);
+    debitThreads.forEach(thread => {
+      thread.getMessages().forEach(message => {
+        const parsed = parseDebit(message.getPlainBody());
+        if (parsed) {
+          createFirestoreDoc(idToken, 'transactions', 'email-' + message.getId(), {
+            title: parsed.title,
+            category: parsed.category,
+            amount: parsed.amount,
+            date: parsed.date,
+            notes: 'Auto-imported from email',
+            source: 'email-auto'
+          });
+        }
+      });
+      thread.addLabel(label);
     });
-    thread.addLabel(label);
-  });
+
+    const creditThreads = GmailApp.search(CREDIT_SEARCH + ' -label:' + LABEL_NAME);
+    creditThreads.forEach(thread => {
+      thread.getMessages().forEach(message => {
+        const parsed = parseCredit(message.getPlainBody());
+        if (parsed) {
+          createFirestoreDoc(idToken, 'income', 'email-' + message.getId(), {
+            amount: parsed.amount,
+            month: parsed.month,
+            note: parsed.note
+          });
+        }
+      });
+      thread.addLabel(label);
+    });
+
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function getFirebaseIdToken() {
@@ -164,9 +181,13 @@ function getFirebaseIdToken() {
   return JSON.parse(response.getContentText()).id_token;
 }
 
-function createFirestoreDoc(idToken, collectionName, fields) {
+function createFirestoreDoc(idToken, collectionName, docId, fields) {
   const uid = PropertiesService.getScriptProperties().getProperty('FIREBASE_UID');
-  const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/users/${uid}/${collectionName}`;
+  // documentId= assigns our own id instead of letting Firestore generate one,
+  // and a create request never overwrites — a repeat call with the same id
+  // (the same Gmail message, reprocessed for whatever reason) gets rejected
+  // with 409 ALREADY_EXISTS instead of creating a second entry.
+  const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/users/${uid}/${collectionName}?documentId=${encodeURIComponent(docId)}`;
 
   const payload = {
     fields: Object.fromEntries(
@@ -177,12 +198,20 @@ function createFirestoreDoc(idToken, collectionName, fields) {
     )
   };
 
-  UrlFetchApp.fetch(url, {
+  const response = UrlFetchApp.fetch(url, {
     method: 'post',
     contentType: 'application/json',
     headers: { Authorization: `Bearer ${idToken}` },
-    payload: JSON.stringify(payload)
+    payload: JSON.stringify(payload),
+    muteHttpExceptions: true
   });
+
+  const status = response.getResponseCode();
+  if (status >= 300 && status !== 409) {
+    // A genuine failure (bad token, quota, etc.) — surface it so it isn't
+    // silently swallowed, and so the thread is left unlabeled and retried.
+    throw new Error(`Firestore write failed (${status}): ${response.getContentText()}`);
+  }
 }
 
 // Run this manually from the Apps Script editor whenever you want to
@@ -215,7 +244,7 @@ Manually run `processTransactionEmails` once from the Apps Script editor. Check 
 
 ## Notes
 
-- **Duplicates**: once an email is processed (debit or credit), it gets the `ExpenseTrackerProcessed` label and is skipped on future runs.
+- **Duplicates**: each Firestore doc is created with an id derived from that email's own Gmail message id (see `createFirestoreDoc`), and creation never overwrites — so reprocessing the same email, for any reason, can't create a second entry; Firestore just rejects the repeat with 409 and the script moves on. The `ExpenseTrackerProcessed` label and the lock are just there to skip redundant work, not to prevent duplicates — the message-id-as-doc-id is what actually guarantees that. If you have duplicate entries from before this fix (an older script version used random auto-generated ids, so re-processing wasn't safe yet), delete the extra one by hand (tap it → trash icon) — the script has no way to know which of two already-created Firestore docs was the "real" one, so this can't be cleaned up automatically. Once you've redeployed this version, no new duplicates should appear.
 - **Every credit becomes its own income entry** — if you get multiple credits in the same month, you'll see multiple entries for that month rather than one combined total. That's intentional: it keeps each credit auditable/deletable on its own, and the Income page already sums everything into Total Balance regardless of how many entries exist per month.
 - **Category** for debits is guessed from simple keyword rules — check `CATEGORY_RULES` in the script and add your own keywords/categories if the guesses aren't matching your spending patterns.
 - If your bank ever changes its email wording, the regex in `parseDebit`/`parseCredit` will stop matching — paste me the new sample and I'll update it.

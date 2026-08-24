@@ -1,0 +1,132 @@
+<div class="container pb-4">
+
+    <div class="app-topbar">
+        <button class="back-btn" (click)="goBack()">
+            <i class="bi bi-arrow-left"></i>
+        </button>
+        <div>
+            <h1>Auto-Import from Email</h1>
+            <p class="app-topbar-sub">Add expenses &amp; income automatically from your bank's alert emails.</p>
+        </div>
+    </div>
+
+    <p class="import-intro">
+        This uses a free <strong>Google Apps Script</strong> that runs on Google's own servers and checks
+        your Gmail every minute for HDFC Bank debit and credit alert emails. Debits are added to your
+        Expenses, credits to your Income — both show up automatically, just like anything added by hand.
+    </p>
+
+    <div *ngIf="authService.user$ | async as user">
+
+        <div class="import-step">
+
+            <div class="step-header">
+                <span class="step-num">1</span>
+                <h5>Get a Firebase refresh token</h5>
+            </div>
+
+            <p class="step-desc">
+                Run this on your own computer (not your phone), filling in your real login password.
+                Skip this if you've already done it before.
+            </p>
+
+            <div class="code-block">
+                <pre>{{ curlCommand(user.email) }}</pre>
+                <button class="copy-btn" (click)="copy(curlCommand(user.email), 'curl')">
+                    <i class="bi" [ngClass]="copiedKey() === 'curl' ? 'bi-check-lg' : 'bi-clipboard'"></i>
+                    {{ copiedKey() === 'curl' ? 'Copied' : 'Copy' }}
+                </button>
+            </div>
+
+            <p class="step-hint">
+                Or use browser DevTools → Network tab → filter <code>signIn</code> → log into the app → inspect
+                that request's response.
+            </p>
+            <p class="step-hint">
+                From the response, copy <code>refreshToken</code> and <code>localId</code> — keep them private.
+            </p>
+
+        </div>
+
+        <div class="import-step">
+
+            <div class="step-header">
+                <span class="step-num">2</span>
+                <h5>Create the Apps Script</h5>
+            </div>
+
+            <p class="step-desc">
+                Go to <a href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a>
+                → <strong>New project</strong> → delete the default code → paste the script below.
+            </p>
+
+            <div class="code-block code-block-tall">
+                <pre>{{ script }}</pre>
+                <button class="copy-btn" (click)="copy(script, 'script')">
+                    <i class="bi" [ngClass]="copiedKey() === 'script' ? 'bi-check-lg' : 'bi-clipboard'"></i>
+                    {{ copiedKey() === 'script' ? 'Copied' : 'Copy script' }}
+                </button>
+            </div>
+
+            <p class="step-desc">
+                Then open the <strong>gear icon</strong> (Project Settings) → <strong>Script Properties</strong>
+                → add these two properties:
+            </p>
+
+            <div class="prop-row">
+                <div>
+                    <div class="prop-key">FIREBASE_REFRESH_TOKEN</div>
+                    <div class="prop-val">the refresh token you copied in Step 1</div>
+                </div>
+            </div>
+
+            <div class="prop-row">
+                <div>
+                    <div class="prop-key">FIREBASE_UID</div>
+                    <div class="prop-val">{{ user.uid }}</div>
+                </div>
+                <button class="copy-btn" (click)="copy(user.uid, 'uid')">
+                    <i class="bi" [ngClass]="copiedKey() === 'uid' ? 'bi-check-lg' : 'bi-clipboard'"></i>
+                    {{ copiedKey() === 'uid' ? 'Copied' : 'Copy' }}
+                </button>
+            </div>
+
+        </div>
+
+        <div class="import-step">
+            <div class="step-header">
+                <span class="step-num">3</span>
+                <h5>Run it once to authorize and schedule</h5>
+            </div>
+            <p class="step-desc">
+                Select <code>createTrigger</code> from the function dropdown next to Run, then click Run.
+                Approve the Google authorization prompt — click <strong>Advanced → Go to project (unsafe)</strong>
+                on the warning; that's expected for a private unpublished script, not a sign anything is wrong.
+            </p>
+        </div>
+
+        <div class="import-step">
+            <div class="step-header">
+                <span class="step-num">4</span>
+                <h5>Test it</h5>
+            </div>
+            <p class="step-desc">
+                Run <code>processTransactionEmails</code> once from the editor, then check your Expenses and
+                Income pages for the new entries.
+            </p>
+        </div>
+
+        <div class="import-notes">
+            <h6>Good to know</h6>
+            <ul>
+                <li>Each entry's Firestore id is derived from its Gmail message id, and creation never overwrites — so the same email can never be imported twice, no matter how many times it's (re)processed. The <code>ExpenseTrackerProcessed</code> label just avoids redundant work, it isn't what prevents duplicates.</li>
+                <li>Each credit becomes its own income entry for that month, so multiple credits stay individually auditable.</li>
+                <li>Categories for debits are guessed from keywords in the script — edit <code>CATEGORY_RULES</code> there if a guess is off.</li>
+                <li>Any auto-imported entry can be edited or deleted just like one added by hand.</li>
+                <li>If your bank changes its email wording, the parsing will stop matching and will need updating.</li>
+            </ul>
+        </div>
+
+    </div>
+
+</div>

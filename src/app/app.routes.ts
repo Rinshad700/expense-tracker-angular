@@ -9,6 +9,7 @@ import { TripDetailComponent } from './pages/trips/trip-detail/trip-detail';
 import { TripFormComponent } from './pages/trips/trip-form/trip-form';
 import { LoginComponent } from './pages/login/login';
 import { IncomeComponent } from './pages/income/income';
+import { EmailImportComponent } from './pages/email-import/email-import';
 import { authGuard, guestGuard } from './guards/auth.guard';
 
 export const routes: Routes = [
@@ -55,6 +56,11 @@ export const routes: Routes = [
   {
     path: 'settings',
     component: SettingsComponent,
+    canActivate: [authGuard]
+  },
+  {
+    path: 'settings/email-import',
+    component: EmailImportComponent,
     canActivate: [authGuard]
   }
 ];
