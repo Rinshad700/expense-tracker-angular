@@ -1,0 +1,217 @@
+<div class="container pb-5">
+
+    <div class="app-topbar">
+        <a class="back-btn" routerLink="/goals" aria-label="Back to goals">
+            <i class="bi bi-arrow-left"></i>
+        </a>
+        <div class="flex-grow-1">
+            <h1>{{ goal()?.name || 'Goal' }}</h1>
+            <p class="app-topbar-sub">Daily Mentor</p>
+        </div>
+        <a class="icon-btn" *ngIf="goal()" [routerLink]="['/goals', goal()!.id, 'edit']" title="Adjust plan">
+            <i class="bi bi-sliders"></i>
+        </a>
+    </div>
+
+    <div class="loading-state" *ngIf="loading() && !goal()">
+        <div class="spinner-border text-primary" role="status"></div>
+        <p>Loading your goal...</p>
+    </div>
+
+    <div class="empty-state" *ngIf="!loading() && !goal()">
+        <i class="bi bi-question-circle"></i>
+        <h4>Goal not found</h4>
+        <p><a routerLink="/goals">Back to your goals</a></p>
+    </div>
+
+    <div class="empty-state" *ngIf="goal() && !goal()!.plan">
+        <i class="bi bi-clipboard-check"></i>
+        <h4>No plan accepted yet</h4>
+        <p>Review and accept a plan to start daily tracking.</p>
+        <a class="btn btn-primary" [routerLink]="['/goals', goal()!.id, 'edit']">Build my plan</a>
+    </div>
+
+    <ng-container *ngIf="state() as s">
+
+        <div class="alert alert-info d-flex align-items-center gap-2" *ngIf="s.goal.status !== 'active'">
+            <i class="bi bi-pause-circle"></i>
+            <span class="flex-grow-1">This goal is {{ s.goal.status === 'achieved' ? 'achieved' : 'paused' }}. Accept its plan again to make it your active goal.</span>
+        </div>
+
+        <!-- Status + mentor -->
+        <div class="status-strip">
+            <span class="status" [ngClass]="s.status">{{ statusLabel(s.status) }}</span>
+            <span class="muted">Plan accepted {{ s.goal.plan!.acceptedAt | date:'d MMM y' }}</span>
+        </div>
+
+        <div class="mentor">
+            <div class="mentor-avatar"><i class="bi bi-person-heart"></i></div>
+            <div class="mentor-messages">
+                <div class="bubble" *ngFor="let m of s.messages" [ngClass]="m.tone">
+                    <i class="bi" [ngClass]="m.icon"></i>
+                    <span>{{ m.text }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-center mb-3" *ngIf="s.progress.remaining === 0 && s.goal.status !== 'achieved'">
+            <button class="btn btn-success" (click)="markAchieved()"><i class="bi bi-trophy me-2"></i>Mark goal as achieved</button>
+        </div>
+
+        <!-- Today + month -->
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <div class="card p-3 h-100">
+                    <div class="card-label">Today</div>
+                    <div class="big" [class.text-danger]="s.budget.todayRemaining < 0">
+                        ₹{{ (s.budget.todayRemaining < 0 ? -s.budget.todayRemaining : s.budget.todayRemaining) | number:'1.0-0' }}
+                        <small>{{ s.budget.todayRemaining < 0 ? 'over limit' : 'left to spend' }}</small>
+                    </div>
+                    <div class="meter"><div [style.width.%]="todayPercent()" [class.over]="s.budget.todayRemaining < 0"></div></div>
+                    <div class="pair"><span>Suggested limit</span><strong>₹{{ s.budget.todayAllowance | number:'1.0-0' }}</strong></div>
+                    <div class="pair"><span>Spent today</span><strong>₹{{ s.budget.spentToday | number:'1.0-0' }}</strong></div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card p-3 h-100">
+                    <div class="card-label">This month's spending money</div>
+                    <div class="big" [class.text-danger]="s.budget.remainingMonth < 0">
+                        ₹{{ (s.budget.remainingMonth < 0 ? -s.budget.remainingMonth : s.budget.remainingMonth) | number:'1.0-0' }}
+                        <small>{{ s.budget.remainingMonth < 0 ? 'over plan' : 'remaining' }}</small>
+                    </div>
+                    <div class="meter"><div [style.width.%]="monthPercent()" [class.over]="s.budget.remainingMonth < 0"></div></div>
+                    <div class="pair"><span>Budget (essentials + flexible)</span><strong>₹{{ s.budget.monthBudget | number:'1.0-0' }}</strong></div>
+                    <div class="pair"><span>Spent so far</span><strong>₹{{ s.budget.spentThisMonth | number:'1.0-0' }}</strong></div>
+                    <div class="pair"><span>Days left</span><strong>{{ s.budget.daysLeft }}</strong></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Goal progress -->
+        <div class="card p-3 p-md-4 mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                <h2 class="section-title mb-0"><i class="bi bi-flag"></i> Goal progress</h2>
+                <button class="btn btn-sm btn-primary" (click)="openSavingForm()" *ngIf="s.progress.remaining > 0">
+                    <i class="bi bi-piggy-bank me-1"></i> Add savings
+                </button>
+            </div>
+
+            <div class="goal-bar">
+                <div [style.width.%]="s.progress.percent"></div>
+                <span>{{ s.progress.percent }}%</span>
+            </div>
+
+            <div class="stats-grid">
+                <div><small>Target</small><strong>₹{{ s.progress.target | number:'1.0-0' }}</strong></div>
+                <div><small>Saved</small><strong>₹{{ s.progress.saved | number:'1.0-0' }}</strong></div>
+                <div><small>Remaining</small><strong>₹{{ s.progress.remaining | number:'1.0-0' }}</strong></div>
+                <div><small>Expected date</small><strong>{{ s.progress.projectedDate ? (s.progress.projectedDate | date:'MMM y') : '—' }}</strong></div>
+                <div><small>Monthly target</small><strong>₹{{ s.goal.plan!.monthlySaving | number:'1.0-0' }}</strong></div>
+                <div><small>Saved this month</small><strong>₹{{ s.progress.savedThisMonth | number:'1.0-0' }}</strong></div>
+            </div>
+
+            <div class="chart-box"><canvas #progressChart></canvas></div>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <!-- Spending breakdown -->
+            <div class="col-lg-6">
+                <div class="card p-3 p-md-4 h-100">
+                    <h2 class="section-title"><i class="bi bi-bar-chart"></i> Spending this month</h2>
+                    <div class="split">
+                        <div><span class="dot essential"></span>Essentials <strong>₹{{ s.budget.essentialSpent | number:'1.0-0' }}</strong></div>
+                        <div><span class="dot optional"></span>Optional <strong>₹{{ s.budget.optionalSpent | number:'1.0-0' }}</strong></div>
+                        <div><span class="dot fixed"></span>Fixed bills <strong>₹{{ s.budget.fixedLogged | number:'1.0-0' }}</strong></div>
+                    </div>
+                    <div class="cat" *ngFor="let c of s.budget.byCategory">
+                        <div class="pair"><span>{{ c.category }}</span><strong>₹{{ c.amount | number:'1.0-0' }}</strong></div>
+                        <div class="cat-bar"><div [ngClass]="c.kind" [style.width.%]="(c.amount / maxCategory()) * 100"></div></div>
+                    </div>
+                    <p class="muted" *ngIf="s.budget.byCategory.length === 0">
+                        No expenses this month yet. Add them on the <a routerLink="/transactions">Expenses</a> page and they'll show up here.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Plan summary -->
+            <div class="col-lg-6">
+                <div class="card p-3 p-md-4 h-100">
+                    <h2 class="section-title"><i class="bi bi-clipboard-check"></i> My financial plan</h2>
+                    <div class="pair"><span>Monthly income</span><strong>₹{{ s.goal.plan!.monthlyIncome | number:'1.0-0' }}</strong></div>
+                    <div class="pair"><span>Fixed commitments & EMIs</span><strong>₹{{ s.goal.plan!.fixedTotal | number:'1.0-0' }}</strong></div>
+                    <div class="pair"><span>Essentials</span><strong>₹{{ s.goal.plan!.essentialBudget | number:'1.0-0' }}</strong></div>
+                    <div class="pair"><span>Flexible spending</span><strong>₹{{ s.goal.plan!.optionalBudget | number:'1.0-0' }}</strong></div>
+                    <div class="pair"><span>Goal saving</span><strong>₹{{ s.goal.plan!.monthlySaving | number:'1.0-0' }}</strong></div>
+                    <div class="pair"><span>Safety buffer</span><strong>₹{{ s.goal.plan!.monthlyBuffer | number:'1.0-0' }}</strong></div>
+                    <ng-container *ngIf="s.goal.plan!.loanAmount > 0">
+                        <hr>
+                        <div class="pair"><span>Estimated loan</span><strong>₹{{ s.goal.plan!.loanAmount | number:'1.0-0' }}</strong></div>
+                        <div class="pair"><span>EMI ({{ s.goal.plan!.tenureYears }} yrs @ {{ s.goal.plan!.annualInterestRate }}%)</span><strong>₹{{ s.goal.plan!.emi | number:'1.0-0' }}</strong></div>
+                        <div class="pair"><span>Total interest</span><strong>₹{{ s.goal.plan!.totalInterest | number:'1.0-0' }}</strong></div>
+                        <p class="muted mt-2 mb-0">Estimates only, not a bank offer.</p>
+                    </ng-container>
+                    <a class="btn btn-outline-primary btn-sm mt-3" [routerLink]="['/goals', s.goal.id, 'edit']">
+                        <i class="bi bi-arrow-repeat me-1"></i> My situation changed
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Savings history -->
+        <div class="card p-3 p-md-4" *ngIf="(s.goal.contributions?.length ?? 0) > 0">
+            <h2 class="section-title"><i class="bi bi-clock-history"></i> Savings history</h2>
+            <div class="app-list">
+                <div class="app-row" *ngFor="let e of sortedContributions(s.goal)">
+                    <div class="app-row-left">
+                        <div class="app-row-icon income"><i class="bi bi-piggy-bank"></i></div>
+                        <div>
+                            <div class="app-row-title">{{ e.c.date | date:'d MMM y' }}</div>
+                            <div class="app-row-sub" *ngIf="e.c.note">{{ e.c.note }}</div>
+                        </div>
+                    </div>
+                    <div class="app-row-right">
+                        <div class="amount-income">₹{{ e.c.amount | number:'1.0-0' }}</div>
+                        <button class="row-delete" (click)="removeSaving(e.index)" aria-label="Remove saving">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </ng-container>
+
+</div>
+
+<!-- Add savings sheet -->
+<div class="sheet-overlay" *ngIf="showSavingForm" (click)="showSavingForm = false"></div>
+
+<div class="form-sheet" *ngIf="showSavingForm">
+    <div class="form-sheet-header">
+        <h5>Add savings to {{ goal()?.name }}</h5>
+        <button class="sheet-close" (click)="showSavingForm = false" aria-label="Close">
+            <i class="bi bi-x-lg"></i>
+        </button>
+    </div>
+
+    <form #savingForm="ngForm" (ngSubmit)="addSaving(savingForm)" class="form-sheet-body">
+        <div class="mb-3">
+            <label class="form-label" for="s-amount">Amount (₹)</label>
+            <input id="s-amount" type="number" class="form-control" name="amount" [(ngModel)]="contribution.amount" required min="1">
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="s-date">Date</label>
+            <input id="s-date" type="date" class="form-control" name="date" [(ngModel)]="contribution.date" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="s-note">Note (optional)</label>
+            <input id="s-note" type="text" class="form-control" name="note" [(ngModel)]="contribution.note" placeholder="e.g. December saving">
+        </div>
+        <div class="sticky-actions">
+            <button type="button" class="btn btn-outline-secondary" (click)="showSavingForm = false">Cancel</button>
+            <button class="btn btn-primary" type="submit" [disabled]="savingForm.invalid || saving">
+                <i class="bi bi-check-circle me-2"></i>Save
+            </button>
+        </div>
+    </form>
+</div>

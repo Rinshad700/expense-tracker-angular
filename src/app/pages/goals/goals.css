@@ -1,0 +1,101 @@
+.hero {
+    text-align: center;
+    padding: 36px 24px;
+}
+
+.hero > i {
+    font-size: 2.6rem;
+    color: var(--primary);
+}
+
+.hero h2 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin: 10px 0 8px;
+}
+
+.hero p {
+    color: var(--text-light);
+    max-width: 520px;
+    margin: 0 auto 18px;
+    font-size: .92rem;
+}
+
+.list-title {
+    font-size: .85rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--text-light);
+    margin: 18px 0 10px;
+}
+
+.active-card {
+    display: block;
+    color: #fff;
+    text-decoration: none;
+    background: linear-gradient(135deg, var(--primary), #7c3aed);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    box-shadow: var(--shadow-lg);
+}
+
+.goal-name {
+    font-size: 1.2rem;
+    font-weight: 600;
+}
+
+.goal-sub {
+    opacity: .85;
+    font-size: .88rem;
+}
+
+.status {
+    font-size: .72rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+    background: rgba(255, 255, 255, .2);
+}
+
+.status.on-track { background: var(--success); }
+.status.at-risk { background: var(--warning); }
+.status.behind { background: var(--danger); }
+
+.progress-track {
+    height: 8px;
+    background: rgba(255, 255, 255, .25);
+    border-radius: 8px;
+    margin: 14px 0;
+    overflow: hidden;
+}
+
+.progress-track div {
+    height: 100%;
+    background: #fff;
+    border-radius: 8px;
+}
+
+.active-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.active-stats small {
+    display: block;
+    opacity: .8;
+    font-size: .72rem;
+}
+
+.active-stats strong {
+    font-size: 1rem;
+}
+
+.open-link {
+    display: inline-block;
+    margin-top: 14px;
+    font-size: .85rem;
+    font-weight: 500;
+}

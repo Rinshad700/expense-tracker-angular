@@ -1,0 +1,226 @@
+.steps {
+    display: flex;
+    gap: 6px;
+    margin: -4px 0 18px;
+}
+
+.steps span {
+    flex: 1;
+    height: 4px;
+    border-radius: 4px;
+    background: var(--border);
+}
+
+.steps span.done {
+    background: var(--primary);
+}
+
+.section-title {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.section-title i {
+    color: var(--primary);
+}
+
+.hint {
+    font-size: .78rem;
+    color: var(--text-light);
+    margin-top: 4px;
+}
+
+.opt {
+    color: var(--text-light);
+    font-weight: 400;
+}
+
+.kind {
+    font-size: .68rem;
+    padding: 1px 8px;
+    border-radius: 999px;
+    margin-left: 6px;
+    background: var(--warning-soft);
+    color: #b45309;
+}
+
+.kind.essential {
+    background: var(--success-soft);
+    color: #047857;
+}
+
+.validation {
+    margin: 16px 0 0;
+    padding-left: 18px;
+    color: var(--danger);
+    font-size: .85rem;
+}
+
+.prefill {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    background: var(--primary-soft);
+    color: var(--primary-hover);
+    border-radius: var(--radius-md);
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    font-size: .88rem;
+}
+
+.prefill span {
+    flex: 1;
+    min-width: 200px;
+}
+
+/* Scenarios */
+
+.scenario-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.scenario {
+    text-align: left;
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 16px;
+    box-shadow: var(--shadow);
+    transition: border-color .15s, transform .15s;
+}
+
+.scenario:hover {
+    transform: translateY(-2px);
+}
+
+.scenario.selected {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+}
+
+.scenario-name {
+    font-weight: 600;
+    font-size: .9rem;
+    color: var(--text-light);
+}
+
+.scenario-saving {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.scenario-saving small {
+    font-size: .8rem;
+    font-weight: 400;
+    color: var(--text-light);
+}
+
+.scenario-meta {
+    display: flex;
+    gap: 10px;
+    font-size: .82rem;
+    margin: 4px 0 8px;
+    color: var(--primary-hover);
+}
+
+.scenario-hint {
+    font-size: .78rem;
+    color: var(--text-light);
+}
+
+/* Allocation */
+
+.alloc {
+    margin-bottom: 10px;
+}
+
+.alloc-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: .88rem;
+}
+
+.alloc-row.total {
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+    margin-top: 6px;
+}
+
+.alloc-bar {
+    height: 6px;
+    background: var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    margin-top: 4px;
+}
+
+.alloc-bar div {
+    height: 100%;
+    border-radius: 6px;
+}
+
+.dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    margin-right: 8px;
+}
+
+.fixed { background: #64748b; }
+.essential { background: var(--success); }
+.optional { background: var(--warning); }
+.saving { background: var(--primary); }
+.buffer { background: #06b6d4; }
+
+.facts {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px 12px;
+    font-size: .88rem;
+    margin: 0;
+}
+
+.facts dt {
+    font-weight: 400;
+    color: var(--text-light);
+}
+
+.facts dd {
+    margin: 0;
+    font-weight: 600;
+    text-align: right;
+}
+
+.disclaimer {
+    font-size: .76rem;
+    color: var(--text-light);
+    margin: 14px 0 0;
+}
+
+.why {
+    padding-left: 18px;
+    margin: 0;
+    font-size: .88rem;
+}
+
+.why li {
+    margin-bottom: 6px;
+}
+
+.replace {
+    border-color: var(--primary);
+}
+
+.sticky-actions {
+    flex-wrap: wrap;
+}

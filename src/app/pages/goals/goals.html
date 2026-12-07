@@ -1,0 +1,77 @@
+<div class="container pb-5">
+
+    <div class="app-topbar">
+        <div class="flex-grow-1">
+            <h1>Financial Goals</h1>
+            <p class="app-topbar-sub">Your personal mentor for reaching what matters.</p>
+        </div>
+        <a class="btn btn-primary btn-sm app-hide-mobile" routerLink="/goals/new">
+            <i class="bi bi-plus-lg me-1"></i> New goal
+        </a>
+    </div>
+
+    <div class="loading-state" *ngIf="loading() && goals().length === 0">
+        <div class="spinner-border text-primary" role="status"></div>
+        <p>Loading your goals...</p>
+    </div>
+
+    <!-- Empty state -->
+    <div class="hero card" *ngIf="!loading() && goals().length === 0">
+        <i class="bi bi-bullseye"></i>
+        <h2>What are you saving for?</h2>
+        <p>A car, a home, a trip or an emergency fund. Tell us your goal and we'll build a realistic plan
+            from your real income and expenses, then guide you every day on how much you can safely spend.</p>
+        <a class="btn btn-primary" routerLink="/goals/new"><i class="bi bi-plus-lg me-2"></i>Create my first goal</a>
+    </div>
+
+    <!-- Active goal -->
+    <ng-container *ngIf="active() as a">
+        <h2 class="list-title">Active goal</h2>
+        <a class="active-card" [routerLink]="['/goals', a.goal.id]">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                    <div class="goal-name">{{ a.goal.name }}</div>
+                    <div class="goal-sub">₹{{ a.progress.saved | number:'1.0-0' }} of ₹{{ a.progress.target | number:'1.0-0' }}</div>
+                </div>
+                <span class="status" [ngClass]="a.status">{{ statusLabel(a.status) }}</span>
+            </div>
+            <div class="progress-track"><div [style.width.%]="a.progress.percent"></div></div>
+            <div class="active-stats">
+                <div><small>Today you can spend</small><strong>₹{{ a.budget.todayRemaining > 0 ? (a.budget.todayRemaining | number:'1.0-0') : 0 }}</strong></div>
+                <div><small>Progress</small><strong>{{ a.progress.percent }}%</strong></div>
+                <div><small>Expected</small><strong>{{ a.progress.projectedDate ? (a.progress.projectedDate | date:'MMM y') : '—' }}</strong></div>
+            </div>
+            <span class="open-link">Open daily mentor <i class="bi bi-arrow-right"></i></span>
+        </a>
+    </ng-container>
+
+    <!-- Other goals -->
+    <ng-container *ngIf="others().length > 0">
+        <h2 class="list-title">{{ active() ? 'Other goals' : 'Your goals' }}</h2>
+        <div class="app-list">
+            <div class="app-row" *ngFor="let g of others()" (click)="open(g)">
+                <div class="app-row-left">
+                    <div class="app-row-icon"><i class="bi" [ngClass]="g.status === 'achieved' ? 'bi-trophy' : 'bi-bullseye'"></i></div>
+                    <div>
+                        <div class="app-row-title">{{ g.name }}</div>
+                        <div class="app-row-sub">
+                            {{ g.status === 'achieved' ? 'Achieved' : g.plan ? 'Paused · plan saved' : 'Draft · no plan yet' }}
+                            · {{ percent(g) }}%
+                        </div>
+                    </div>
+                </div>
+                <div class="app-row-right">
+                    <div>₹{{ g.targetPrice | number:'1.0-0' }}</div>
+                    <button class="row-delete" (click)="remove(g, $event)" aria-label="Delete goal">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </ng-container>
+
+</div>
+
+<a class="fab app-hide-desktop" routerLink="/goals/new" aria-label="New goal">
+    <i class="bi bi-plus-lg"></i>
+</a>

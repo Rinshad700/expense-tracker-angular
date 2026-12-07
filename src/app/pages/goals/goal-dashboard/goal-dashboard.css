@@ -1,0 +1,228 @@
+.section-title {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.section-title i {
+    color: var(--primary);
+}
+
+.muted {
+    color: var(--text-light);
+    font-size: .82rem;
+}
+
+.status-strip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.status {
+    font-size: .75rem;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 999px;
+    color: #fff;
+}
+
+.status.on-track { background: var(--success); }
+.status.at-risk { background: var(--warning); }
+.status.behind { background: var(--danger); }
+
+/* Mentor */
+
+.mentor {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.mentor-avatar {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg, var(--primary), #7c3aed);
+    color: #fff;
+    font-size: 1.3rem;
+}
+
+.mentor-messages {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+}
+
+.bubble {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 12px 14px;
+    border-radius: 4px var(--radius-md) var(--radius-md) var(--radius-md);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    font-size: .9rem;
+}
+
+.bubble i {
+    margin-top: 2px;
+    color: var(--primary);
+}
+
+.bubble.success { background: var(--success-soft); border-color: #a7f3d0; }
+.bubble.success i { color: var(--success); }
+.bubble.warning { background: var(--warning-soft); border-color: #fde68a; }
+.bubble.warning i { color: var(--warning); }
+
+/* Cards */
+
+.card-label {
+    font-size: .78rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--text-light);
+    font-weight: 600;
+}
+
+.big {
+    font-size: 1.7rem;
+    font-weight: 700;
+    margin: 4px 0 8px;
+}
+
+.big small {
+    font-size: .8rem;
+    font-weight: 400;
+    color: var(--text-light);
+}
+
+.meter, .cat-bar {
+    height: 8px;
+    border-radius: 8px;
+    background: var(--border);
+    overflow: hidden;
+    margin-bottom: 10px;
+}
+
+.meter div {
+    height: 100%;
+    background: var(--success);
+    border-radius: 8px;
+}
+
+.meter div.over {
+    background: var(--danger);
+}
+
+.pair {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: .86rem;
+    margin-bottom: 4px;
+}
+
+.pair span {
+    color: var(--text-light);
+}
+
+/* Goal progress */
+
+.goal-bar {
+    position: relative;
+    height: 22px;
+    border-radius: 22px;
+    background: var(--primary-soft);
+    overflow: hidden;
+    margin: 6px 0 16px;
+}
+
+.goal-bar div {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary), #7c3aed);
+    border-radius: 22px;
+    transition: width .4s;
+}
+
+.goal-bar span {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: .75rem;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+@media (max-width: 576px) {
+    .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+.stats-grid small {
+    display: block;
+    color: var(--text-light);
+    font-size: .74rem;
+}
+
+.stats-grid strong {
+    font-size: .98rem;
+}
+
+.chart-box {
+    position: relative;
+    height: 240px;
+}
+
+/* Spending breakdown */
+
+.split {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    font-size: .82rem;
+    margin-bottom: 14px;
+}
+
+.split strong {
+    margin-left: 4px;
+}
+
+.dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    margin-right: 6px;
+}
+
+.cat-bar {
+    height: 6px;
+}
+
+.cat-bar div {
+    height: 100%;
+    border-radius: 6px;
+}
+
+.fixed { background: #64748b; }
+.essential { background: var(--success); }
+.optional { background: var(--warning); }

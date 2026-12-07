@@ -5,10 +5,12 @@ import { FormsModule, NgForm } from '@angular/forms';
 import { Transaction } from '../../models/transaction';
 import { TransactionService } from '../../services/transaction.service';
 
+import { MentorBannerComponent } from '../../components/mentor-banner/mentor-banner';
+
 @Component({
   selector: 'app-transactions',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, MentorBannerComponent],
   templateUrl: './transactions.html',
   styleUrl: './transactions.css'
 })

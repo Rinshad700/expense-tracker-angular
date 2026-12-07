@@ -18,6 +18,8 @@
 
     <ng-container *ngIf="!loading()">
 
+        <app-mentor-banner></app-mentor-banner>
+
         <!-- Balance Overview -->
         <div class="balance-card" [class.negative]="totalBalance() < 0">
             <small>Total Balance</small>

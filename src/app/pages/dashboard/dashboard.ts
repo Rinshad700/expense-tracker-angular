@@ -5,10 +5,12 @@ import { RouterLink } from '@angular/router';
 import { TransactionService } from '../../services/transaction.service';
 import { IncomeService } from '../../services/income.service';
 
+import { MentorBannerComponent } from '../../components/mentor-banner/mentor-banner';
+
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, MentorBannerComponent],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css'
 })

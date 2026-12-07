@@ -1,0 +1,319 @@
+<div class="container pb-5">
+
+    <div class="app-topbar">
+        <button class="back-btn" (click)="back()" aria-label="Back">
+            <i class="bi bi-arrow-left"></i>
+        </button>
+        <div class="flex-grow-1">
+            <h1>{{ existing ? 'Adjust Goal' : 'New Financial Goal' }}</h1>
+            <p class="app-topbar-sub">Step {{ step }} of 3 ·
+                {{ step === 1 ? 'Your goal' : step === 2 ? 'Your monthly finances' : 'Your plan' }}</p>
+        </div>
+    </div>
+
+    <div class="steps" aria-hidden="true">
+        <span [class.done]="step >= 1"></span>
+        <span [class.done]="step >= 2"></span>
+        <span [class.done]="step >= 3"></span>
+    </div>
+
+    <div class="alert alert-danger" *ngIf="error">{{ error }}</div>
+
+    <div class="loading-state" *ngIf="!ready && !error">
+        <div class="spinner-border text-primary" role="status"></div>
+        <p>Loading your finances...</p>
+    </div>
+
+    <ng-container *ngIf="ready">
+
+    <!-- ================= STEP 1: GOAL ================= -->
+    <form *ngIf="step === 1" #goalForm="ngForm" (ngSubmit)="next()" class="card p-3 p-md-4">
+
+        <h2 class="section-title">What do you want to achieve?</h2>
+
+        <div class="mb-3">
+            <label class="form-label" for="g-name">Goal name</label>
+            <input id="g-name" class="form-control" name="name" [(ngModel)]="goal.name" required maxlength="60"
+                   placeholder="e.g. Buy a car, Emergency fund, Goa trip">
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label" for="g-price">Target price (₹)</label>
+                <input id="g-price" type="number" class="form-control" name="targetPrice" [(ngModel)]="goal.targetPrice" required min="1">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="g-date">Target date <span class="opt">(optional)</span></label>
+                <input id="g-date" type="date" class="form-control" name="targetDate" [(ngModel)]="goal.targetDate">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="g-saved">Savings already set aside for this goal (₹)</label>
+                <input id="g-saved" type="number" class="form-control" name="savedForGoal" [(ngModel)]="goal.savedForGoal" min="0">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="g-down">Down payment you plan to pay (₹)</label>
+                <input id="g-down" type="number" class="form-control" name="downPayment" [(ngModel)]="goal.downPayment" min="0">
+                <div class="hint">For goals without a loan (a trip, an emergency fund) use the full price.</div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="g-loan">Preferred loan amount (₹) <span class="opt">(optional)</span></label>
+                <input id="g-loan" type="number" class="form-control" name="preferredLoan" [(ngModel)]="goal.preferredLoan" min="0">
+                <div class="hint">If set, the down payment becomes price minus this loan.</div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="g-extra">Additional costs (₹)</label>
+                <input id="g-extra" type="number" class="form-control" name="extraCosts" [(ngModel)]="goal.extraCosts" min="0">
+                <div class="hint">Registration, insurance, accessories, fees…</div>
+            </div>
+        </div>
+
+        <ul class="validation" *ngIf="goalForm.submitted && !goalValid">
+            <li *ngIf="!goal.name.trim()">Give your goal a name.</li>
+            <li *ngIf="!(goal.targetPrice > 0)">Enter a target price above zero.</li>
+            <li *ngIf="goal.downPayment > goal.targetPrice">The down payment can't be more than the price.</li>
+            <li *ngIf="goal.preferredLoan && goal.preferredLoan > goal.targetPrice">The loan can't be more than the price.</li>
+            <li *ngIf="targetDateInPast">Pick a target date in the future.</li>
+            <li *ngIf="hasNegativeAmount">Amounts can't be negative.</li>
+        </ul>
+
+        <div class="sticky-actions">
+            <button type="button" class="btn btn-outline-secondary" (click)="back()">Cancel</button>
+            <button class="btn btn-primary" type="submit">Next <i class="bi bi-arrow-right ms-1"></i></button>
+        </div>
+    </form>
+
+    <!-- ================= STEP 2: PROFILE ================= -->
+    <form *ngIf="step === 2" #profileForm="ngForm" (ngSubmit)="next()">
+
+        <div class="prefill" *ngIf="prefillNote">
+            <i class="bi bi-magic"></i>
+            <span>{{ prefillNote }}</span>
+            <button type="button" class="btn btn-sm btn-outline-primary" (click)="prefillFromTracker()" *ngIf="existing">
+                Fill empty fields from tracker
+            </button>
+        </div>
+
+        <div class="card p-3 p-md-4 mb-3">
+            <h2 class="section-title"><i class="bi bi-cash-coin"></i> Income</h2>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="p-salary">Monthly take-home salary (₹)</label>
+                    <input id="p-salary" type="number" class="form-control" name="salary" [(ngModel)]="goal.profile.salary" required min="1">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="p-other">Other monthly income (₹)</label>
+                    <input id="p-other" type="number" class="form-control" name="otherIncome" [(ngModel)]="goal.profile.otherIncome" min="0">
+                </div>
+            </div>
+        </div>
+
+        <div class="card p-3 p-md-4 mb-3">
+            <h2 class="section-title"><i class="bi bi-lock"></i> Fixed monthly commitments</h2>
+            <p class="hint mb-3">Paid every month no matter what. These always come first.</p>
+            <div class="row g-3">
+                <div class="col-md-6" *ngFor="let f of fixedFields">
+                    <label class="form-label" [for]="'f-' + f.key">{{ f.label }} (₹)</label>
+                    <input [id]="'f-' + f.key" type="number" class="form-control" [name]="'f-' + f.key"
+                           [(ngModel)]="goal.profile.fixed[f.key]" min="0">
+                </div>
+            </div>
+        </div>
+
+        <div class="card p-3 p-md-4 mb-3">
+            <h2 class="section-title"><i class="bi bi-basket"></i> Variable monthly spending</h2>
+            <p class="hint mb-3">Essentials are protected in every plan. Optional spending can be trimmed in the aggressive plan.</p>
+            <div class="row g-3">
+                <div class="col-md-6" *ngFor="let f of variableFields">
+                    <label class="form-label" [for]="'v-' + f.key">
+                        {{ f.label }} (₹)
+                        <span class="kind" [class.essential]="f.essential">{{ f.essential ? 'Essential' : 'Optional' }}</span>
+                    </label>
+                    <input [id]="'v-' + f.key" type="number" class="form-control" [name]="'v-' + f.key"
+                           [(ngModel)]="goal.profile.variable[f.key]" min="0">
+                </div>
+            </div>
+        </div>
+
+        <div class="card p-3 p-md-4 mb-3">
+            <h2 class="section-title"><i class="bi bi-safe"></i> What you have today</h2>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="p-savings">Current savings (₹)</label>
+                    <input id="p-savings" type="number" class="form-control" name="currentSavings" [(ngModel)]="goal.profile.currentSavings" min="0">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="p-emergency">Emergency fund (₹)</label>
+                    <input id="p-emergency" type="number" class="form-control" name="emergencyFund" [(ngModel)]="goal.profile.emergencyFund" min="0">
+                    <div class="hint">Ideally 3–6 months of fixed + essential costs.</div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="p-invest">Investments <span class="opt">(optional)</span> (₹)</label>
+                    <input id="p-invest" type="number" class="form-control" name="investments" [(ngModel)]="goal.profile.investments" min="0">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="p-balance">Current bank balance (₹)</label>
+                    <input id="p-balance" type="number" class="form-control" name="availableBalance" [(ngModel)]="goal.profile.availableBalance" min="0">
+                </div>
+            </div>
+        </div>
+
+        <ul class="validation" *ngIf="profileForm.submitted && !profileValid">
+            <li>Enter your monthly salary, and make sure no amount is empty or negative (use 0 for none).</li>
+        </ul>
+
+        <div class="sticky-actions">
+            <button type="button" class="btn btn-outline-secondary" (click)="back()">Back</button>
+            <button class="btn btn-primary" type="submit">See my plan <i class="bi bi-arrow-right ms-1"></i></button>
+        </div>
+    </form>
+
+    <!-- ================= STEP 3: PLAN ================= -->
+    <ng-container *ngIf="step === 3">
+
+        <h2 class="section-title">Choose a plan</h2>
+
+        <div class="scenario-grid">
+            <button type="button" class="scenario" *ngFor="let s of scenarios"
+                    [class.selected]="options.scenario === s.scenario" (click)="chooseScenario(s.scenario)">
+                <div class="scenario-name">{{ scenarioLabel(s.scenario) }}</div>
+                <div class="scenario-saving">₹{{ s.monthlySaving | number:'1.0-0' }}<small>/month</small></div>
+                <div class="scenario-meta">
+                    <span><i class="bi bi-calendar-check"></i> {{ monthsText(s.monthsToGoal) }}</span>
+                    <span *ngIf="s.expectedDate">by {{ s.expectedDate | date:'MMM y' }}</span>
+                </div>
+                <div class="scenario-hint">{{ scenarioHint(s.scenario) }}</div>
+            </button>
+        </div>
+
+        <!-- Adjust -->
+        <div class="card p-3 p-md-4 mb-3">
+            <h2 class="section-title"><i class="bi bi-sliders"></i> Adjust the plan
+                <span class="badge bg-primary ms-2" *ngIf="options.scenario === 'custom'">Custom</span></h2>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="a-saving">Monthly saving (₹)</label>
+                    <input id="a-saving" type="number" class="form-control" min="0"
+                           [ngModel]="plan.monthlySaving" (ngModelChange)="customise('monthlySaving', $event)">
+                    <input type="range" class="form-range" min="0" [max]="plan.maxSaving + (plan.totals.optional * 0.25)" step="500"
+                           aria-label="Monthly saving" [ngModel]="plan.monthlySaving" (ngModelChange)="customise('monthlySaving', $event)">
+                    <div class="hint">Safe maximum: ₹{{ plan.maxSaving | number:'1.0-0' }}
+                        (₹{{ plan.maxSaving + (plan.totals.optional * 0.25) | number:'1.0-0' }} if you trim optional spending).</div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="a-down">Down payment (₹)</label>
+                    <input id="a-down" type="number" class="form-control" min="0" [max]="goal.targetPrice"
+                           [ngModel]="plan.downPayment" (ngModelChange)="customise('downPayment', $event)">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="a-tenure">Loan tenure</label>
+                    <select id="a-tenure" class="form-select" [ngModel]="options.tenureYears ?? 0"
+                            (ngModelChange)="customise('tenureYears', +$event || null)" [disabled]="plan.loanAmount === 0">
+                        <option [ngValue]="0">Suggested ({{ plan.tenureYears }} years)</option>
+                        <option *ngFor="let y of tenureOptions" [ngValue]="y">{{ y }} years</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="a-rate">Assumed interest rate (% per year)</label>
+                    <input id="a-rate" type="number" class="form-control" min="0" max="30" step="0.1"
+                           [ngModel]="options.annualInterestRate" (ngModelChange)="setRate($event)">
+                </div>
+            </div>
+        </div>
+
+        <!-- Breakdown -->
+        <div class="row g-3 mb-3">
+            <div class="col-lg-6">
+                <div class="card p-3 p-md-4 h-100">
+                    <h2 class="section-title"><i class="bi bi-pie-chart"></i> Your month, planned</h2>
+                    <div class="alloc" *ngFor="let a of [
+                        { label: 'Fixed commitments & EMIs', value: plan.totals.fixed, cls: 'fixed' },
+                        { label: 'Essentials', value: plan.essentialBudget, cls: 'essential' },
+                        { label: 'Flexible spending', value: plan.optionalBudget, cls: 'optional' },
+                        { label: 'Goal saving', value: plan.monthlySaving, cls: 'saving' },
+                        { label: 'Safety buffer', value: plan.monthlyBuffer, cls: 'buffer' }
+                    ]">
+                        <div class="alloc-row">
+                            <span><i class="dot" [ngClass]="a.cls"></i>{{ a.label }}</span>
+                            <strong>₹{{ a.value | number:'1.0-0' }}</strong>
+                        </div>
+                        <div class="alloc-bar"><div [ngClass]="a.cls"
+                            [style.width.%]="plan.totals.income > 0 ? (a.value / plan.totals.income) * 100 : 0"></div></div>
+                    </div>
+                    <div class="alloc-row total">
+                        <span>Monthly income</span><strong>₹{{ plan.totals.income | number:'1.0-0' }}</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="card p-3 p-md-4 h-100">
+                    <h2 class="section-title"><i class="bi bi-flag"></i> Goal & loan</h2>
+                    <dl class="facts">
+                        <dt>Down payment + extra costs</dt><dd>₹{{ plan.downPaymentTarget | number:'1.0-0' }}</dd>
+                        <dt>Still to save</dt><dd>₹{{ plan.remainingToSave | number:'1.0-0' }}</dd>
+                        <dt>Time to save it</dt><dd>{{ monthsText(plan.monthsToGoal) }}</dd>
+                        <dt>Expected date</dt><dd>{{ plan.expectedDate ? (plan.expectedDate | date:'MMMM y') : '—' }}</dd>
+                        <ng-container *ngIf="plan.monthsToTargetDate !== null">
+                            <dt>Your target date</dt>
+                            <dd [class.text-success]="plan.meetsTargetDate" [class.text-danger]="!plan.meetsTargetDate">
+                                {{ goal.targetDate | date:'MMM y' }} · {{ plan.meetsTargetDate ? 'met' : 'missed' }}
+                            </dd>
+                        </ng-container>
+                        <ng-container *ngIf="plan.loanAmount > 0">
+                            <dt>Suggested loan</dt><dd>₹{{ plan.loanAmount | number:'1.0-0' }}</dd>
+                            <dt>Tenure</dt><dd>{{ plan.tenureYears }} years</dd>
+                            <dt>Estimated EMI</dt><dd>₹{{ plan.emi | number:'1.0-0' }}/month</dd>
+                            <dt>Total interest</dt><dd>₹{{ plan.totalInterest | number:'1.0-0' }}</dd>
+                            <dt>All EMIs vs income</dt><dd>{{ plan.emiToIncomePct }}%</dd>
+                        </ng-container>
+                    </dl>
+                    <p class="disclaimer" *ngIf="plan.loanAmount > 0">
+                        <i class="bi bi-info-circle"></i>
+                        Loan figures are estimates at an assumed {{ plan.annualInterestRate }}% rate, not a bank offer.
+                        Actual rates, fees and eligibility depend on the lender.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="card p-3 p-md-4 mb-3">
+            <h2 class="section-title"><i class="bi bi-chat-quote"></i> Why this plan</h2>
+            <ul class="why">
+                <li *ngFor="let line of plan.explanation">{{ line }}</li>
+            </ul>
+        </div>
+
+        <div class="alert alert-warning" *ngFor="let w of plan.warnings">
+            <i class="bi bi-exclamation-triangle me-2"></i>{{ w }}
+        </div>
+
+        <!-- Plan replacement -->
+        <div class="card p-3 p-md-4 mb-3 replace" *ngIf="needsReplaceConfirm">
+            <h2 class="section-title"><i class="bi bi-arrow-repeat"></i> Compared with your accepted plan</h2>
+            <ul class="why">
+                <li *ngFor="let line of changeSummary">{{ line }}</li>
+                <li *ngIf="changeSummary.length === 0">Nothing important changes.</li>
+            </ul>
+            <div class="form-check mt-2">
+                <input class="form-check-input" type="checkbox" id="confirmReplace" [(ngModel)]="confirmReplace">
+                <label class="form-check-label" for="confirmReplace">Replace my accepted plan with this one</label>
+            </div>
+        </div>
+
+        <div class="sticky-actions">
+            <button type="button" class="btn btn-outline-secondary" (click)="back()" [disabled]="saving">Back</button>
+            <button type="button" class="btn btn-outline-primary" (click)="saveDraft()" [disabled]="saving">
+                Save {{ existing?.plan ? 'goal details' : 'as draft' }}
+            </button>
+            <button type="button" class="btn btn-primary" (click)="accept()"
+                    [disabled]="saving || !plan.feasible || (needsReplaceConfirm && !confirmReplace)">
+                <span class="spinner-border spinner-border-sm me-2" *ngIf="saving"></span>
+                <i class="bi bi-check-circle me-2" *ngIf="!saving"></i>Accept My Plan
+            </button>
+        </div>
+
+    </ng-container>
+
+    </ng-container>
+
+</div>
